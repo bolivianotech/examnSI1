@@ -1,0 +1,5 @@
+{
+  "name": "Examen Interactivo de Sistemas de Información I",
+  "description": "Una aplicación de evaluación interactiva para la materia de Sistemas de Información I, con calificación automática por IA, preguntas de emparejamiento drag-and-drop, almacenamiento en base de datos y generación de resultados descargables.",
+  "requestFramePermissions": []
+}

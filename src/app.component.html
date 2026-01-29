@@ -1,0 +1,345 @@
+<div class="min-h-screen p-4 md:p-8 flex flex-col items-center">
+  <!-- Header -->
+  <header class="w-full max-w-4xl mb-8 text-center no-print">
+    <h1 class="text-4xl font-bold text-[#f46c04] mb-2">
+      SISTEMAS DE INFORMACIÓN I
+    </h1>
+    <p class="text-gray-400">
+      Examen de Evaluación Continua - Universidad Privada Domingo Savio
+    </p>
+  </header>
+
+  <!-- Step 1: Registration -->
+  @if (step() === "intro") {
+    <div
+      class="w-full max-w-xl bg-[#222] border border-[#333] p-8 rounded-xl shadow-2xl no-print"
+    >
+      <h2
+        class="text-2xl font-semibold mb-6 text-white border-b border-[#f46c04] pb-2"
+      >
+        Registro de Estudiante
+      </h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-400 mb-1"
+            >Nombre Completo</label
+          >
+          <input
+            [(ngModel)]="student().nombre"
+            type="text"
+            class="w-full bg-[#111] border border-[#444] rounded p-3 text-white focus:outline-none focus:border-[#f46c04]"
+            placeholder="Ej. Juan Perez"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-400 mb-1"
+            >Correo Electrónico</label
+          >
+          <input
+            [(ngModel)]="student().email"
+            type="email"
+            class="w-full bg-[#111] border border-[#444] rounded p-3 text-white focus:outline-none focus:border-[#f46c04]"
+            placeholder="ejemplo@upds.net"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-400 mb-1"
+            >Cédula de Identidad (CI)</label
+          >
+          <input
+            [(ngModel)]="student().ci"
+            type="text"
+            class="w-full bg-[#111] border border-[#444] rounded p-3 text-white focus:outline-none focus:border-[#f46c04]"
+            placeholder="1234567 LP"
+          />
+        </div>
+        <button
+          (click)="startExam()"
+          class="w-full bg-[#f46c04] hover:bg-orange-700 text-white font-bold py-4 rounded-lg transition-colors mt-4"
+        >
+          COMENZAR EXAMEN (100 PTS)
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Step 2: Exam Questions -->
+  @if (step() === "exam") {
+    <div class="w-full max-w-4xl space-y-8 no-print mb-20">
+      <div
+        class="bg-[#111] p-4 rounded-lg border border-[#f46c04] sticky top-4 z-50 flex justify-between items-center shadow-lg"
+      >
+        <div>
+          <p class="text-[#f46c04] font-bold">{{ student().nombre }}</p>
+          <p class="text-xs text-gray-500">CI: {{ student().ci }}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-white font-mono">
+            Progreso:
+            {{
+              (gradedDetails().length / questions.length) * 100
+                | number: "1.0-0"
+            }}%
+          </p>
+        </div>
+      </div>
+
+      @for (q of questions; track q.id) {
+        <div
+          class="bg-[#222] border-l-4 border-[#f46c04] p-6 rounded-r-lg shadow-md"
+        >
+          <div class="flex justify-between items-start mb-4">
+            <span
+              class="text-xs uppercase tracking-widest text-[#f46c04] font-bold"
+              >{{ q.section }}</span
+            >
+            <span class="text-xs bg-[#333] px-2 py-1 rounded text-gray-400"
+              >{{ q.points }} pts</span
+            >
+          </div>
+          <h3 class="text-lg font-medium text-white mb-6">
+            {{ q.id }}. {{ q.text }}
+          </h3>
+
+          <!-- MCQ -->
+          @if (q.type === "multiple-choice") {
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              @for (choice of q.choices; track choice.id) {
+                <button
+                  (click)="selectChoice(q.id, choice.id)"
+                  [class.border-[#f46c04]]="answers()[q.id] === choice.id"
+                  [class.bg-[#333]]="answers()[q.id] === choice.id"
+                  class="text-left p-4 rounded border border-[#444] hover:border-gray-500 transition-all text-sm"
+                >
+                  <span class="font-bold mr-2 text-[#f46c04]"
+                    >{{ choice.id }})</span
+                  >
+                  {{ choice.text }}
+                </button>
+              }
+            </div>
+          }
+
+          <!-- Development -->
+          @if (q.type === "development") {
+            <textarea
+              [(ngModel)]="answers()[q.id]"
+              class="w-full bg-[#111] border border-[#444] rounded p-4 text-white focus:outline-none focus:border-[#f46c04] min-h-[150px]"
+              [placeholder]="q.placeholder || ''"
+            ></textarea>
+          }
+
+          <!-- Matching (Interactive) -->
+          @if (q.type === "matching") {
+            <div class="matching-grid">
+              <div class="space-y-4">
+                <p class="text-xs text-gray-500 mb-2">
+                  Paso 1: Seleccione Concepto
+                </p>
+                @for (pair of q.matchingPairs; track pair.id) {
+                  <div
+                    (click)="selectConcept(pair.id)"
+                    [class.border-[#f46c04]]="selectedConceptId() === pair.id"
+                    [class.bg-[#333]]="selectedConceptId() === pair.id"
+                    class="p-3 border border-[#444] rounded cursor-pointer transition-colors flex justify-between items-center"
+                  >
+                    <span>{{ pair.concept }}</span>
+                    @if (currentMatchingState()[pair.id]) {
+                      <span class="text-green-500 text-xs font-bold"
+                        >Asignado ✓</span
+                      >
+                    }
+                  </div>
+                }
+              </div>
+              <div class="space-y-4">
+                <p class="text-xs text-gray-500 mb-2">
+                  Paso 2: Seleccione Definición
+                </p>
+                @for (def of getShuffledDefinitions(); track def.id) {
+                  <div
+                    (click)="matchDefinition(def.id)"
+                    class="p-3 border border-[#444] rounded cursor-pointer hover:bg-[#2a2a2a] transition-colors text-sm text-gray-300"
+                  >
+                    {{ def.text }}
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="flex justify-center pt-8">
+        <button
+          (click)="finishExam()"
+          [disabled]="isLoading()"
+          class="bg-[#f46c04] hover:bg-orange-700 text-white font-bold py-6 px-12 rounded-full transition-all text-xl shadow-2xl disabled:opacity-50"
+        >
+          @if (isLoading()) {
+            CALIFICANDO CON IA...
+          } @else {
+            FINALIZAR Y OBTENER NOTA
+          }
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Step 3: Results -->
+  @if (step() === "results") {
+    <div
+      class="w-full max-w-4xl bg-white text-black p-10 rounded-xl shadow-2xl mb-10 print:shadow-none print:p-0"
+    >
+      <div
+        class="flex justify-between items-start border-b-2 border-black pb-6 mb-8"
+      >
+        <div>
+          <h2 class="text-3xl font-bold uppercase">Resultado de Evaluación</h2>
+          <p class="text-gray-600">
+            Sistemas de Información I - Gestión 1/2025
+          </p>
+        </div>
+        <div class="text-center bg-black text-white p-4 rounded">
+          <p class="text-xs">NOTA FINAL</p>
+          <p class="text-5xl font-black">{{ finalScore() }}/100</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+        <div>
+          <p class="text-xs font-bold text-gray-500 uppercase">Estudiante</p>
+          <p class="text-lg font-bold">{{ student().nombre }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-gray-500 uppercase">
+            Documento (CI)
+          </p>
+          <p class="text-lg font-bold">{{ student().ci }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-gray-500 uppercase">Correo</p>
+          <p class="text-lg font-bold">{{ student().email }}</p>
+        </div>
+      </div>
+
+      <div class="space-y-6">
+        <h3 class="text-xl font-bold border-b pb-2">
+          Desglose de Calificación
+        </h3>
+        @for (item of gradedDetails(); track item.id) {
+          <div
+            class="border-b border-gray-100 py-3 flex justify-between items-center"
+          >
+            <div class="max-w-[80%]">
+              <p class="font-bold text-sm">{{ item.id }}. {{ item.text }}</p>
+              <p class="text-xs text-gray-600 mt-1 italic">
+                Respuesta: {{ item.studentAnswer || "Sin responder" }}
+              </p>
+            </div>
+            <div class="text-right">
+              <span
+                class="font-mono font-bold"
+                [class.text-green-600]="item.earned > 0"
+                >{{ item.earned }}</span
+              >
+              <span class="text-gray-400 text-xs">/{{ item.points }}</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="mt-12 text-center no-print flex gap-4 justify-center">
+        <button
+          (click)="printResults()"
+          class="bg-black text-white px-8 py-3 rounded-lg font-bold hover:bg-gray-800 flex items-center gap-2"
+        >
+          Descargar/Imprimir PDF
+        </button>
+        <button
+          (click)="restart()"
+          class="border-2 border-black px-8 py-3 rounded-lg font-bold hover:bg-gray-100"
+        >
+          Nuevo Intento
+        </button>
+      </div>
+
+      <!-- Upload Section -->
+      <div class="mt-12 border-t pt-8 no-print">
+        <h3 class="text-xl font-bold mb-4">Subir Evidencia al Docente</h3>
+
+        @if (!googleScriptUrl()) {
+          <div
+            class="mb-6 bg-red-50 border border-red-200 p-4 rounded text-red-800 text-sm text-left"
+          >
+            <p class="font-bold">⚠️ Configuración Pendiente</p>
+            <label class="block mt-2 mb-1"
+              >Para habilitar la subida, ingrese la URL del Script de Google
+              (Deploy Web App):</label
+            >
+            <input
+              type="text"
+              (input)="googleScriptUrl.set($any($event.target).value)"
+              class="w-full bg-white border border-red-300 p-2 rounded text-black font-mono text-xs"
+              placeholder="https://script.google.com/macros/s/..."
+            />
+          </div>
+        }
+
+        <div class="bg-gray-50 p-6 rounded-lg text-left border border-gray-200">
+          <p class="mb-4 text-sm font-medium">Instrucciones:</p>
+          <ol
+            class="list-decimal list-inside mb-4 text-sm text-gray-600 space-y-1"
+          >
+            <li>
+              Haga clic en "Descargar/Imprimir PDF" y guarde el archivo en su
+              dispositivo.
+            </li>
+            <li>
+              Seleccione ese archivo PDF guardado usando el botón de abajo.
+            </li>
+            <li>Presione "Subir PDF" para enviarlo a la carpeta compartida.</li>
+          </ol>
+
+          <div class="flex flex-col sm:flex-row gap-4 items-center">
+            <input
+              type="file"
+              accept="application/pdf"
+              (change)="onFileSelected($event)"
+              class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+            />
+
+            <button
+              (click)="uploadEvidence()"
+              [disabled]="uploading() || !selectedFile || !googleScriptUrl()"
+              class="w-full sm:w-auto bg-[#f46c04] hover:bg-orange-700 text-white py-3 px-6 rounded font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            >
+              @if (uploading()) {
+                Subiendo...
+              } @else {
+                Subir PDF
+              }
+            </button>
+          </div>
+
+          @if (uploadSuccess()) {
+            <div
+              class="mt-4 p-3 bg-green-100 text-green-700 rounded text-center font-bold"
+            >
+              ✅ ¡Archivo subido correctamente!
+            </div>
+          }
+          @if (uploadError()) {
+            <div class="mt-4 p-3 bg-red-100 text-red-700 rounded text-center">
+              ❌ {{ uploadError() }}
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="mt-20 text-center text-xs text-gray-400 border-t pt-4">
+        Este documento es una certificación digital generada automáticamente.
+      </div>
+    </div>
+  }
+</div>
